@@ -7,15 +7,15 @@ import Anthropic from "@anthropic-ai/sdk";
 const anthropic = new Anthropic();
 
 async function main() {
-  const msg = await anthropic.messages.create({
-    model: "claude-opus-4-1-20250805",
-    max_tokens: 1024,
-    temperature: 1,
-    messages: [
-      { role: "user", content: "Write the code for a TODO application" },
-    ],
-  });
-  console.log(msg);
+  await anthropic.messages
+    .stream({
+      messages: [{ role: "user", content: "Create a simple todo app" }],
+      model: "claude-opus-4-1-20250805",
+      max_tokens: 1024,
+    })
+    .on("text", (text) => {
+      console.log(text);
+    });
 }
 
 main();
