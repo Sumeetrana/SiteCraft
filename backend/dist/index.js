@@ -9,6 +9,7 @@ const express_1 = __importDefault(require("express"));
 const systemPrompt_1 = require("./systemPrompt");
 const react_1 = require("./defaults/react");
 const node_1 = require("./defaults/node");
+const index_js_1 = require("./systemPrompt/index.js");
 // If we dont pass any api key, then it will look for ANTHROPIC_API_KEY in the environment variables
 // If you want to use a different key, you can pass it as an argument to the constructor
 const anthropic = new sdk_1.default();
@@ -29,11 +30,43 @@ app.post("/template", async (require, res) => {
     }
     if (answer == "react") {
         return res.json({
-            prompts: [systemPrompt_1.BASE_PROMPT, react_1.baseReactTemplateFiles],
+            prompts: [
+                systemPrompt_1.BASE_PROMPT,
+                `
+          Here is an artifact that contains all files of the project visible to you. 
+          \nConsider the contents of ALL files in the project.\n\n${JSON.stringify(react_1.baseReactTemplateFiles)}\n\n
+          Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\,
+        `,
+            ],
+            uiPrompts: [react_1.baseReactTemplateFiles],
         });
     }
-    return res.json({
-        prompts: [systemPrompt_1.BASE_PROMPT, node_1.baseNodeTemplateFiles],
+    if (answer === "node") {
+        return res.json({
+            prompts: [
+                systemPrompt_1.BASE_PROMPT,
+                `Here is an artifact that contains all files of the project visible to you. 
+        \nConsider the contents of ALL files in the project.\n\n${JSON.stringify(node_1.baseNodeTemplateFiles)}\n\n
+        Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\``,
+            ],
+            uiPrompts: [node_1.baseNodeTemplateFiles],
+        });
+    }
+});
+app.post("/chat", async (req, res) => {
+    const messages = req.body.messages;
+    await anthropic.messages
+        .stream({
+        messages,
+        model: "claude-opus-4-1-20250805",
+        max_tokens: 8000,
+        system: (0, index_js_1.getSystemPrompt)(),
+    })
+        .on("text", (text) => {
+        console.log(text);
     });
+    // return res.json({
+    //   response,
+    // });
 });
 app.listen(3001);

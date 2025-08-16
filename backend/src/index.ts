@@ -6,6 +6,7 @@ import { TextBlock } from "@anthropic-ai/sdk/resources";
 import { BASE_PROMPT } from "./systemPrompt";
 import { baseReactTemplateFiles } from "./defaults/react";
 import { baseNodeTemplateFiles } from "./defaults/node";
+import { getSystemPrompt } from "./systemPrompt/index.js";
 
 // If we dont pass any api key, then it will look for ANTHROPIC_API_KEY in the environment variables
 // If you want to use a different key, you can pass it as an argument to the constructor
@@ -35,9 +36,13 @@ app.post("/template", async (require, res) => {
     return res.json({
       prompts: [
         BASE_PROMPT,
-        `Here is an artifact that contains all files of the project visible to you. 
-        \nConsider the contents of ALL files in the project.\n\n${baseReactTemplateFiles}\n\n
-        Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\``,
+        `
+          Here is an artifact that contains all files of the project visible to you. 
+          \nConsider the contents of ALL files in the project.\n\n${JSON.stringify(
+            baseReactTemplateFiles
+          )}\n\n
+          Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\,
+        `,
       ],
       uiPrompts: [baseReactTemplateFiles],
     });
@@ -48,12 +53,28 @@ app.post("/template", async (require, res) => {
       prompts: [
         BASE_PROMPT,
         `Here is an artifact that contains all files of the project visible to you. 
-        \nConsider the contents of ALL files in the project.\n\n${baseNodeTemplateFiles}\n\n
+        \nConsider the contents of ALL files in the project.\n\n${JSON.stringify(
+          baseNodeTemplateFiles
+        )}\n\n
         Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\``,
       ],
       uiPrompts: [baseNodeTemplateFiles],
     });
   }
+});
+
+app.post("/chat", async (req, res) => {
+  const messages = req.body.messages;
+  await anthropic.messages
+    .stream({
+      messages,
+      model: "claude-opus-4-1-20250805",
+      max_tokens: 8000,
+      system: getSystemPrompt(),
+    })
+    .on("text", (text) => {
+      console.log(text);
+    });
 });
 
 app.listen(3001);
