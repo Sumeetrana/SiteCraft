@@ -1,1 +1,1 @@
-{"root":["./src/index.ts"],"version":"5.9.2"}
+{"root":["./src/index.ts","./src/defaults/node.ts","./src/defaults/react.ts","./src/systemprompt/constants.ts","./src/systemprompt/index.ts"],"version":"5.9.2"}

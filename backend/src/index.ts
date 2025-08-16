@@ -1,21 +1,45 @@
 import "dotenv/config";
 
 import Anthropic from "@anthropic-ai/sdk";
+import express from "express";
+import { TextBlock } from "@anthropic-ai/sdk/resources";
+import { BASE_PROMPT } from "./systemPrompt";
+import { baseReactTemplateFiles } from "./defaults/react";
+import { baseNodeTemplateFiles } from "./defaults/node";
 
 // If we dont pass any api key, then it will look for ANTHROPIC_API_KEY in the environment variables
 // If you want to use a different key, you can pass it as an argument to the constructor
 const anthropic = new Anthropic();
 
-async function main() {
-  await anthropic.messages
-    .stream({
-      messages: [{ role: "user", content: "Create a simple todo app" }],
-      model: "claude-opus-4-1-20250805",
-      max_tokens: 1024,
-    })
-    .on("text", (text) => {
-      console.log(text);
-    });
-}
+const app = express();
 
-main();
+app.use(express.json());
+
+app.post("/template", async (require, res) => {
+  const prompt = require.body.prompt;
+  const response = await anthropic.messages.create({
+    messages: [{ role: "user", content: prompt }],
+    model: "claude-opus-4-1-20250805",
+    max_tokens: 1024,
+    system: `Return either node or react based on what do you think this project should be. 
+      Only return a single word, either "node" or "react". Do not return anything extra.`,
+  });
+
+  const answer = (response.content[0] as TextBlock).text; // react or node
+
+  if (answer !== "node" && answer != "react") {
+    return res.status(400).json({ error: "Invalid response from AI" });
+  }
+
+  if (answer == "react") {
+    return res.json({
+      prompts: [BASE_PROMPT, baseReactTemplateFiles],
+    });
+  }
+
+  return res.json({
+    prompts: [BASE_PROMPT, baseNodeTemplateFiles],
+  });
+});
+
+app.listen(3001);
