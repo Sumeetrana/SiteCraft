@@ -33,13 +33,27 @@ app.post("/template", async (require, res) => {
 
   if (answer == "react") {
     return res.json({
-      prompts: [BASE_PROMPT, baseReactTemplateFiles],
+      prompts: [
+        BASE_PROMPT,
+        `Here is an artifact that contains all files of the project visible to you. 
+        \nConsider the contents of ALL files in the project.\n\n${baseReactTemplateFiles}\n\n
+        Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\``,
+      ],
+      uiPrompts: [baseReactTemplateFiles],
     });
   }
 
-  return res.json({
-    prompts: [BASE_PROMPT, baseNodeTemplateFiles],
-  });
+  if (answer === "node") {
+    return res.json({
+      prompts: [
+        BASE_PROMPT,
+        `Here is an artifact that contains all files of the project visible to you. 
+        \nConsider the contents of ALL files in the project.\n\n${baseNodeTemplateFiles}\n\n
+        Here is a list of files that exist on the file system but are not being shown to you:\n\n -.gitignore\n - package-lock.json\``,
+      ],
+      uiPrompts: [baseNodeTemplateFiles],
+    });
+  }
 });
 
 app.listen(3001);
